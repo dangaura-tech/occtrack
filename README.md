@@ -129,6 +129,37 @@ for frame in frames:
         print(t.track_id, detector.prompts[t.label], t.xyxy)
 ```
 
+## Trajectory analytics: counting, dwell time, speed
+
+`occtrack/analytics.py` turns tracker output into the numbers people usually want from a
+camera: how many cross a line, who lingers in an area and how fast they move.
+
+* **Line counting.** `LineCounter` detects directed crossings of a segment. A crossing needs a
+  side change *and* a hit of the segment itself, so walking past its extension does not count,
+  and a dead band around the line keeps detector jitter from being counted twice.
+* **Zones.** `ZoneMonitor` reports entries, exits, current occupancy and dwell time per track
+  inside a polygon (even-odd rule).
+* **Speed.** Smoothed per-track speed from a uniform metres-per-pixel scale, or from a
+  ground-plane homography to remove perspective foreshortening. The reference point is the
+  box's bottom centre (the feet) by default, which lies on the ground plane.
+* **Heatmaps** of where tracks spend their time.
+
+```bash
+python tools/analyze_tracks.py --tracks results/seq.txt --fps 25 --meters-per-pixel 0.02 \
+    --line 0,540,1920,540 --zone 400,300,1400,300,1400,900,400,900 \
+    --json stats.json --heatmap heat.png --width 1920 --height 1080
+```
+
+```python
+from occtrack.analytics import LineCounter, ZoneMonitor
+
+line, zone = LineCounter((0, 540), (1920, 540)), ZoneMonitor([(400, 300), (1400, 300), (1400, 900), (400, 900)])
+for rows in results.values():          # {frame: [id, x1, y1, x2, y2, ...]}
+    line.update_frame(rows)
+    zone.update_frame(rows)
+print(line.counts, zone.entries, zone.dwell_seconds(fps=25))
+```
+
 ## MOTChallenge benchmarks
 
 Download [MOT17](https://motchallenge.net/data/MOT17/) / [MOT20](https://motchallenge.net/data/MOT20/)
@@ -189,6 +220,7 @@ occtrack/
 ├── occtrack/
 │   ├── tracker.py       # OccTracker: 4-stage association + lifecycle management
 │   ├── multiclass.py    # class-aware tracking with globally unique IDs
+│   ├── analytics.py     # line counting, zone dwell time, speed, heatmaps
 │   ├── track.py         # Track state, ORU, adaptive-noise updates, prototype memory
 │   ├── cmc.py           # camera motion compensation (sparse optical flow + RANSAC)
 │   ├── postprocess.py   # gap interpolation + temporal smoothing
@@ -201,7 +233,7 @@ occtrack/
 │   ├── detectors/       # YOLO, open-vocabulary OWLv2, torchvision Re-ID embedder
 │   └── io.py            # MOTChallenge format
 ├── configs/             # default, MOT17, MOT20, DanceTrack, ByteTrack-like baseline
-├── tools/               # track_mot, eval_mot, track_video, visualize, benchmark_fps, simulate_ablation, demo_gif
+├── tools/               # analyze_tracks, track_mot, eval_mot, track_video, visualize, benchmark_fps, simulate_ablation, demo_gif
 ├── assets/              # README demo media
 ├── scripts/             # TrackEval wrapper
 └── tests/               # unit tests (pytest)
