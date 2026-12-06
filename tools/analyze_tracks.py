@@ -49,7 +49,7 @@ def main() -> None:
 
     results = load_mot(args.tracks, min_conf=args.min_conf)
     lines = [(tuple(v[:2]), tuple(v[2:4])) for v in (parse_numbers(s, 4) for s in args.line)]
-    zones = [list(zip(v[0::2], v[1::2], strict=True)) for v in (parse_numbers(s, 6) for s in args.zone)]
+    zones = [list(zip(v[0::2], v[1::2])) for v in (parse_numbers(s, 6) for s in args.zone)]
     counters, monitors = run_analytics(results, lines, zones, args.anchor)
     tracks = summarize_tracks(results, args.fps, args.meters_per_pixel)
 
