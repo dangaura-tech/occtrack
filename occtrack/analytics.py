@@ -103,7 +103,7 @@ class LineCounter:
         """Feed one frame of ``[id, x1, y1, x2, y2, ...]`` rows; returns the crossings it caused."""
         pts = anchor_point(rows[:, 1:5], anchor)
         out = []
-        for tid, p in zip(rows[:, 0].astype(int), pts, strict=True):
+        for tid, p in zip(rows[:, 0].astype(int), pts):
             e = self.update(int(tid), p)
             if e:
                 out.append((int(tid), e))
@@ -125,7 +125,7 @@ class ZoneMonitor:
         if not len(rows):
             return
         inside = point_in_polygon(anchor_point(rows[:, 1:5], anchor), self.polygon)
-        for tid, now in zip(rows[:, 0].astype(int), inside, strict=True):
+        for tid, now in zip(rows[:, 0].astype(int), inside):
             tid = int(tid)
             was = self._inside.get(tid, False)
             if now and not was:
@@ -149,7 +149,7 @@ def trajectories(results: Dict[int, np.ndarray], anchor: str = "bottom") -> Dict
     out: Dict[int, List[List[float]]] = {}
     for f in sorted(results):
         rows = results[f]
-        for tid, p in zip(rows[:, 0].astype(int), anchor_point(rows[:, 1:5], anchor), strict=True):
+        for tid, p in zip(rows[:, 0].astype(int), anchor_point(rows[:, 1:5], anchor)):
             out.setdefault(int(tid), []).append([f, *p])
     return {t: np.array(v) for t, v in out.items()}
 
